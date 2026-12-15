@@ -15,4 +15,6 @@ void drawPauseMenu();
 
 void drawGameOver();
 
-#endif
+void drawShop();
+
+#endif

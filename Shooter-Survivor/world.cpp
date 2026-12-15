@@ -7,20 +7,26 @@
 #include "world.h"
 #include "texture.h"
 #include "collision.h"
+#include "playerctl.h"
 using namespace std;
+
+// Debug: draw the player's body hitbox and pickup-range rings
+static const bool SHOW_PLAYER_HITBOX = false;
 
 unsigned int battleFieldTexture;
 
-static Player player;
 static vector<Enemy> enemies;
-static vector<Bullet> bullets;
 static vector<Pickup> pickups;
+static float spawnTimer = 2.0f;
+static int nextEnemyId = 1;
 
-static bool keyW, keyA, keyS, keyD, mouseHeld;
-static Vec2 aimPoint = { 0, 0 };
-static float spawnTimer = 2.0f, shootCooldown = 0;
-
-static const float DT = 1.0f / 60.0f;   // update() runs about every 16 ms
+static void spawnEnemy(float x, float y)
+{
+    Enemy e;
+    e.pos = { x, y };
+    e.id = nextEnemyId++;
+    enemies.push_back(e);
+}
 
 void initWorld()
 {
@@ -31,69 +37,50 @@ void initWorld()
 
 void resetWorld()
 {
-    player = Player{};
-    bullets.clear();
+    resetPlayer();
     pickups.clear();
-    enemies = { {{100, 800}}, {{1500, 800}}, {{1400, 100}} };
+    enemies.clear();
+    spawnEnemy(100, 800);
+    spawnEnemy(1500, 800);
+    spawnEnemy(1400, 100);
     spawnTimer = 2.0f;
-    shootCooldown = 0;
 }
 
-bool isPlayerDead() { return player.hp <= 0; }
+bool isPlayerDead() { return getPlayer().hp <= 0; }
 
-void worldKey(unsigned char key, bool down)
+void getEnemyAngles(float px, float py, float range, vector<float>& angles)
 {
-    switch (tolower(key)) {
-    case 'w': keyW = down; break;
-    case 'a': keyA = down; break;
-    case 's': keyS = down; break;
-    case 'd': keyD = down; break;
+    for (const Enemy& e : enemies) {
+        float dx = e.pos.x - px, dy = e.pos.y - py;
+        if (dx * dx + dy * dy <= range * range)
+            angles.push_back(atan2f(dy, dx));
     }
 }
-
-void worldMouseMove(int x, int y) { aimPoint = { (float)x, (float)y }; }
-void worldMouseButton(bool down)  { mouseHeld = down; }
 
 void updateWorld()
 {
-    // Movement, kept inside the screen
-    const float speed = 350;
-    if (keyA) player.pos.x -= speed * DT;
-    if (keyD) player.pos.x += speed * DT;
-    if (keyS) player.pos.y -= speed * DT;
-    if (keyW) player.pos.y += speed * DT;
-    player.pos.x = fmaxf(player.radius, fminf(WIDTH  - player.radius, player.pos.x));
-    player.pos.y = fmaxf(player.radius, fminf(HEIGHT - player.radius, player.pos.y));
-
-    // Shooting toward the mouse
-    shootCooldown -= DT;
-    float dx = aimPoint.x - player.pos.x, dy = aimPoint.y - player.pos.y;
-    float len = hypotf(dx, dy);
-    if (mouseHeld && shootCooldown <= 0 && len > 0) {
-        bullets.push_back({ player.pos, { dx / len * 1200, dy / len * 1200 } });
-        shootCooldown = 0.15f;
-    }
+    Player& player = getPlayer();
 
     // Enemy spawning: every 2 seconds, up to 15, just off screen
-    spawnTimer -= DT;
+    spawnTimer -= FRAME_DT;
     if (spawnTimer <= 0) {
         spawnTimer = 2.0f;
         if (enemies.size() < 15) {
             float angle = rand() / (float)RAND_MAX * 6.2831853f;
-            float dist = hypotf(WIDTH, HEIGHT) / 2 + 60;
-            enemies.push_back({ { WIDTH / 2 + cosf(angle) * dist,
-                                  HEIGHT / 2 + sinf(angle) * dist } });
+            float dist = hypotf((float)WIDTH, (float)HEIGHT) / 2 + 60;
+            spawnEnemy(WIDTH / 2 + cosf(angle) * dist,
+                       HEIGHT / 2 + sinf(angle) * dist);
         }
     }
 
     // Enemies chase the player
     for (Enemy& e : enemies) {
-        float ex = player.pos.x - e.pos.x, ey = player.pos.y - e.pos.y;
+        float ex = player.x - e.pos.x, ey = player.y - e.pos.y;
         float d = hypotf(ex, ey);
-        if (d > 1) { e.pos.x += ex / d * 90 * DT; e.pos.y += ey / d * 90 * DT; }
+        if (d > 1) { e.pos.x += ex / d * 90 * FRAME_DT; e.pos.y += ey / d * 90 * FRAME_DT; }
     }
 
-    updateCollisions(player, enemies, bullets, pickups, DT);
+    updateCollisions(player, enemies, getBullets(), pickups, FRAME_DT);
 }
 
 static void drawCircle(Vec2 c, float r, GLenum mode = GL_LINE_LOOP)
@@ -114,21 +101,24 @@ static void drawText(float x, float y, const string& s)
 
 void drawWorld()
 {
+    const Player& player = getPlayer();
+
     float x = (WIDTH - 1968) / 2.0f;
     float y = (HEIGHT - 1280) / 2.0f;
     drawTexture(battleFieldTexture, x, y, 1968, 1280);
 
-    // Hitboxes (delete these lines once you have sprites)
     glLineWidth(2);
-    if (player.invuln > 0) glColor3f(1, 0.3f, 0.3f); else glColor3f(0.2f, 1, 0.2f);
-    drawCircle(player.pos, player.radius);
-    glColor3f(0.3f, 0.5f, 1);
-    drawCircle(player.pos, player.pickupRadius);
 
+    if (SHOW_PLAYER_HITBOX) {
+        if (player.invuln > 0) glColor3f(1, 0.3f, 0.3f); else glColor3f(0.2f, 1, 0.2f);
+        drawCircle({ player.x, player.y }, player.radius);
+        glColor3f(0.3f, 0.5f, 1);
+        drawCircle({ player.x, player.y }, player.pickupRadius);
+    }
+
+    // Enemies and drops have no sprites yet, so they stay as circles
     glColor3f(1, 0.2f, 0.2f);
     for (const Enemy& e : enemies) drawCircle(e.pos, e.radius);
-    glColor3f(1, 1, 0);
-    for (const Bullet& b : bullets) drawCircle(b.pos, b.radius, GL_POLYGON);
 
     for (const Pickup& k : pickups) {
         if (k.type == Drop::XP)        glColor3f(0.8f, 0.3f, 1);
@@ -138,10 +128,15 @@ void drawWorld()
     }
 
     // HUD
+    float hpFrac = player.maxHp > 0 ? (float)(player.hp > 0 ? player.hp : 0) / player.maxHp : 0;
     glColor3f(0.2f, 0.2f, 0.2f);
     glRectf(20, HEIGHT - 50, 320, HEIGHT - 20);
     glColor3f(0.2f, 1, 0.2f);
-    glRectf(20, HEIGHT - 50, 20 + 3.0f * (player.hp > 0 ? player.hp : 0), HEIGHT - 20);
+    glRectf(20, HEIGHT - 50, 20 + 300 * hpFrac, HEIGHT - 20);
     glColor3f(1, 1, 1);
     drawText(20, HEIGHT - 75, "XP: " + to_string(player.xp) + "   Coins: " + to_string(player.coins));
+    string ammo = player.reloadLeft > 0
+        ? "Reloading..."
+        : "Ammo: " + to_string(player.ammo) + "/" + to_string(player.maxAmmo);
+    drawText(20, HEIGHT - 100, ammo);
 }

@@ -6,6 +6,7 @@
 #include "Player.h"
 #include "texture.h"
 #include "playerctl.h"
+#include "world.h"
 
 extern int windowW, windowH;   // defined in main.cpp
 
@@ -14,20 +15,28 @@ static Player player;
 static PlayerInput in;
 static std::vector<Bullet> bullets;
 static bool mouseHeld = false, spaceHeld = false;
-static int worldW = 1, worldH = 1;
+static int worldW = WIDTH, worldH = HEIGHT;
 static unsigned int playerTex = 0;
 static const float spriteW = 110.0f, spriteH = 110.0f;
-static const float RANGE = 150.0f;   // auto-fire radius, in world units
+static const float RANGE = 150.0f;        // auto-fire radius, in world units
+static const bool AUTO_FIRE = true;       // shoot enemies in RANGE when not firing manually
 
 void initPlayer(int w, int h) {
     worldW = w; worldH = h;
-    player.x = w / 2.0f;
-    player.y = h / 2.0f;
     playerTex = loadTexture("Images/player.png");
     setBulletWorld(w, h);
+    resetPlayer();
+}
+
+void resetPlayer() {
+    player = Player{};
+    player.x = worldW / 2.0f;
+    player.y = worldH / 2.0f;
+    bullets.clear();
 }
 
 Player& getPlayer() { return player; }
+std::vector<Bullet>& getBullets() { return bullets; }
 
 void playerKeyDown(unsigned char k, int, int) {
     switch (std::tolower(k)) {
@@ -66,9 +75,14 @@ void playerMouseButton(int button, int state, int x, int y, bool playing) {
 }
 
 void updatePlayer() {
-    const float dt = 0.016f;   // main's timer runs every 16 ms
+    const float dt = FRAME_DT;
 
+    // Manual fire (mouse / space) aims at the cursor. Otherwise, auto-fire at enemies in RANGE.
     in.targets.clear();
+    bool manual = mouseHeld || spaceHeld;
+    if (AUTO_FIRE && !manual)
+        getEnemyAngles(player.x, player.y, RANGE, in.targets);
+    in.fire = manual || !in.targets.empty();
 
     player.update(in, dt, bullets);
     updateBullets(bullets, dt);
@@ -82,23 +96,23 @@ void updatePlayer() {
 }
 
 void drawPlayer() {
-    // main.cpp enables GL_TEXTURE_2D globally, which would tint our plain shapes
+    // plain shapes below must not be textured
     glDisable(GL_TEXTURE_2D);
 
-
     // bullets
-    glPointSize(6);
+    glPointSize(8);
     glColor3f(1, 1, 0);
     glBegin(GL_POINTS);
     for (const Bullet& b : bullets) glVertex2f(b.x, b.y);
     glEnd();
 
-    // character
+    // character - blinks while invulnerable so a hit is still visible with the hitbox hidden
+    bool blinkOff = player.invuln > 0 && ((int)(player.invuln * 10) % 2 == 0);
+    if (blinkOff) return;
+
     glPushMatrix();
     glTranslatef(player.x, player.y, 0);
     if (playerTex != 0) {
-        glEnable(GL_TEXTURE_2D);
-        glColor3f(1, 1, 1);
         drawTexture(playerTex, -spriteW * 0.5f, -spriteH * 0.5f, spriteW, spriteH);
     } else {
         glColor3f(0.2f, 0.8f, 1);
@@ -107,6 +121,4 @@ void drawPlayer() {
         glEnd();
     }
     glPopMatrix();
-
-    glEnable(GL_TEXTURE_2D);   // restore main's global setting
 }

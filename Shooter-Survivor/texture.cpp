@@ -95,6 +95,8 @@ ButtonImage loadButtonImage(const char* path)
 
     int channels;
 
+    stbi_set_flip_vertically_on_load(true);   // same orientation as loadTexture (y-up)
+
     img.pixels = stbi_load(
         path,
         &img.width,

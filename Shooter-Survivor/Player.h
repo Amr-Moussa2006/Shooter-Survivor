@@ -13,8 +13,12 @@ struct PlayerInput {
 };
 
 struct Player {
-	float x = 0, y = 0, angle = 0, radius = 15;
+	float x = 0, y = 0, angle = 0;
+	float radius = 30;          // body hitbox (what enemies touch)
+	float pickupRadius = 70;    // how close a drop must be to be collected
 	int hp = 100, maxHp = 100;
+	float invuln = 0;           // seconds of damage immunity left after a hit
+	int xp = 0, coins = 0;
 
 	float speed = 320;
 	float fireDelay = 0.2f;
