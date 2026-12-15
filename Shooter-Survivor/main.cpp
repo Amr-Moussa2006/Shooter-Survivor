@@ -7,6 +7,7 @@
 #include "world.h"
 #include "texture.h"
 #include "playerctl.h"
+using namespace std;
 
 #pragma comment(lib, "winmm.lib")   // PlaySound
 

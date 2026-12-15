@@ -1,9 +1,10 @@
 #pragma once
 #include <vector>
 #include "Player.h"
+using namespace std;
 
 Player& getPlayer();
-std::vector<Bullet>& getBullets();                            // bullets live here; world.cpp uses them for collisions
+vector<Bullet>& getBullets();                            // bullets live here; world.cpp uses them for collisions
 void initPlayer(int worldW, int worldH);                      // call after glutCreateWindow
 void resetPlayer();                                           // new game: full hp/ammo, centred, no bullets
 void updatePlayer();                                          // call every PLAYING tick, BEFORE updateWorld()

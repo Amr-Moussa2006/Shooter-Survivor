@@ -3,6 +3,7 @@
 #include "menu.h"
 #include "world.h"
 #include "texture.h"
+using namespace std;
 
 unsigned int menuBackgroundTexture;
 unsigned int logoTexture;

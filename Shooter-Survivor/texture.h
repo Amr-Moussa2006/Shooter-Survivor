@@ -2,6 +2,7 @@
 #define TEXTURE_H
 
 #include <string>
+using namespace std;
 
 struct ButtonImage
 {

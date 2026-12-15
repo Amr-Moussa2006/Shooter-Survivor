@@ -7,13 +7,14 @@
 #include "texture.h"
 #include "playerctl.h"
 #include "world.h"
+using namespace std;
 
 extern int windowW, windowH;   // defined in main.cpp
 
 
 static Player player;
 static PlayerInput in;
-static std::vector<Bullet> bullets;
+static vector<Bullet> bullets;
 static bool mouseHeld = false, spaceHeld = false;
 static int worldW = WIDTH, worldH = HEIGHT;
 static unsigned int playerTex = 0;
@@ -30,16 +31,17 @@ void initPlayer(int w, int h) {
 
 void resetPlayer() {
     player = Player{};
+    player.hp = player.maxHp;
     player.x = worldW / 2.0f;
     player.y = worldH / 2.0f;
     bullets.clear();
 }
 
 Player& getPlayer() { return player; }
-std::vector<Bullet>& getBullets() { return bullets; }
+vector<Bullet>& getBullets() { return bullets; }
 
 void playerKeyDown(unsigned char k, int, int) {
-    switch (std::tolower(k)) {
+    switch (tolower(k)) {
     case 'w': in.up = true; break;
     case 's': in.down = true; break;
     case 'a': in.left = true; break;
@@ -50,7 +52,7 @@ void playerKeyDown(unsigned char k, int, int) {
 }
 
 void playerKeyUp(unsigned char k, int, int) {
-    switch (std::tolower(k)) {
+    switch (tolower(k)) {
     case 'w': in.up = false; break;
     case 's': in.down = false; break;
     case 'a': in.left = false; break;

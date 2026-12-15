@@ -121,7 +121,7 @@ void drawWorld()
     for (const Enemy& e : enemies) drawCircle(e.pos, e.radius);
 
     for (const Pickup& k : pickups) {
-        if (k.type == Drop::XP)        glColor3f(0.8f, 0.3f, 1);
+        if (k.type == Drop::Ammo)      glColor3f(1, 1, 0.3f);
         else if (k.type == Drop::Coin) glColor3f(1, 0.6f, 0);
         else                           glColor3f(0, 1, 1);
         drawCircle(k.pos, k.radius);
@@ -134,9 +134,14 @@ void drawWorld()
     glColor3f(0.2f, 1, 0.2f);
     glRectf(20, HEIGHT - 50, 20 + 300 * hpFrac, HEIGHT - 20);
     glColor3f(1, 1, 1);
-    drawText(20, HEIGHT - 75, "XP: " + to_string(player.xp) + "   Coins: " + to_string(player.coins));
-    string ammo = player.reloadLeft > 0
-        ? "Reloading..."
-        : "Ammo: " + to_string(player.ammo) + "/" + to_string(player.maxAmmo);
+    drawText(20, HEIGHT - 75, "HP: " + to_string(player.hp) + "/" + to_string(player.maxHp)
+                              + "   Coins: " + to_string(player.coins));
+    string ammo;
+    if (player.reloadLeft > 0)
+        ammo = "Reloading...   Reserve: " + to_string(player.reserveAmmo);
+    else if (player.ammo <= 0 && player.reserveAmmo <= 0)
+        ammo = "OUT OF AMMO - find an ammo drop!";
+    else
+        ammo = "Ammo: " + to_string(player.ammo) + " / " + to_string(player.reserveAmmo);
     drawText(20, HEIGHT - 100, ammo);
 }
