@@ -78,7 +78,6 @@ void update(int value)
 
         if (isPlayerDead())
             currentState = GAMEOVER;
-    }
 
     glutPostRedisplay();
 

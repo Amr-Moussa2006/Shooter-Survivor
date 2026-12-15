@@ -9,10 +9,6 @@
 
 extern int windowW, windowH;   // defined in main.cpp
 
-// TEMPORARY: dummy enemies. Delete once member 3's enemies exist and
-// loop over theirs in updatePlayer() instead.
-struct TestEnemy { float x, y; };
-static std::vector<TestEnemy> enemies;
 
 static Player player;
 static PlayerInput in;
@@ -27,9 +23,7 @@ void initPlayer(int w, int h) {
     worldW = w; worldH = h;
     player.x = w / 2.0f;
     player.y = h / 2.0f;
-    enemies = { {w / 2.0f + 250, h / 2.0f + 150}, {w / 2.0f + 250, h / 2.0f + 210},
-                {w / 2.0f - 300, h / 2.0f + 50},  {w / 2.0f + 100, h / 2.0f - 200} };
-    playerTex = loadTexture("Images/player.png");   // use the same folder style as the team's other textures
+    playerTex = loadTexture("Images/player.png");
     setBulletWorld(w, h);
 }
 
@@ -75,12 +69,6 @@ void updatePlayer() {
     const float dt = 0.016f;   // main's timer runs every 16 ms
 
     in.targets.clear();
-    for (const TestEnemy& e : enemies) {
-        float dx = e.x - player.x, dy = e.y - player.y;
-        if (dx * dx + dy * dy <= RANGE * RANGE)
-            in.targets.push_back(std::atan2(dy, dx));
-    }
-    in.fire = mouseHeld || spaceHeld || !in.targets.empty();
 
     player.update(in, dt, bullets);
     updateBullets(bullets, dt);
@@ -103,13 +91,6 @@ void drawPlayer() {
     glColor3f(1, 1, 0);
     glBegin(GL_POINTS);
     for (const Bullet& b : bullets) glVertex2f(b.x, b.y);
-    glEnd();
-
-    // dummy enemies (temporary)
-    glPointSize(20);
-    glColor3f(1, 0.2f, 0.2f);
-    glBegin(GL_POINTS);
-    for (const TestEnemy& e : enemies) glVertex2f(e.x, e.y);
     glEnd();
 
     // character
