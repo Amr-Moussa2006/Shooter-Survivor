@@ -6,6 +6,8 @@
 #include "menu.h"
 #include "world.h"
 #include "texture.h"
+#include "playerctl.h"
+#include "shop.h"
 
 enum GameState
 {
@@ -20,6 +22,13 @@ GameState currentState = MENU;
 
 int windowW = 1200;
 int windowH = windowW * HEIGHT / WIDTH;
+float roundTimer = 45.0f;
+int currentRound = 1;
+
+void playClickSound()
+{
+    PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
+}
 
 void display()
 {
@@ -39,20 +48,46 @@ void display()
     }
     else if (currentState == SHOP)
     {
-        //
+        bool nextRound = handleShopClick(
+            getPlayer().x, getPlayer().y,
+            getPlayer().coins,
+            getPlayer().maxAmmo, getPlayer().ammo,
+            getPlayer().maxHp, getPlayer().hp,
+            getPlayer().speed,
+            getPlayer().pickupRadius,
+            getPlayer().reloadTime,
+			getPlayer().damage, getPlayer().pierce, getPlayer().bounces
+        );
+
+        if (nextRound) {
+            playClickSound();
+            currentRound++;
+            roundTimer = 45.0f;
+            currentState = PLAYING;
+			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round
+        }
     }
     else if (currentState == PLAYING)
     {
         drawWorld();
+        drawPlayer();
+    }
+    else if (currentState == SHOP)
+    {
+        drawWorld();
+        drawPlayer();
+        drawShop(getPlayer().coins, currentRound); // Pass your player's coins variable
     }
     else if (currentState == PAUSED)
     {
         drawWorld();
+        drawPlayer();
         drawPauseMenu();
     }
     else if (currentState == GAMEOVER)
     {
         drawWorld();
+        drawPlayer();
         drawGameOver();
     }
 
@@ -69,23 +104,28 @@ void update(int value)
     if (currentState == PLAYING)
     {
         updateWorld();
+        updatePlayer();
+
+        roundTimer -= 0.016f; // Matches your 16ms glutTimerFunc
+        if (roundTimer <= 0.0f)
+        {
+            rollShopItems();
+            currentState = SHOP;
+        }
+    }
 
         if (isPlayerDead())
             currentState = GAMEOVER;
-    }
 
     glutPostRedisplay();
 
     glutTimerFunc(16, update, 0);
 }
 
-void playClickSound()
-{
-    PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
-}
 
 void mouse(int button, int state, int x, int y)
 {
+    playerMouseButton(button, state, x, y, currentState == PLAYING);
     if (button == GLUT_LEFT_BUTTON)
         worldMouseButton(state == GLUT_DOWN);   // lets the player hold to shoot
 
@@ -102,7 +142,30 @@ void mouse(int button, int state, int x, int y)
         if (action == 1) {
             playClickSound();
             resetWorld();
+            currentRound = 1;
+            roundTimer = 45.0f;
             currentState = PLAYING;
+        }
+    }
+    else if (currentState == SHOP)
+    {
+        bool nextRound = handleShopClick(
+            getPlayer().x, getPlayer().y,
+            getPlayer().coins,
+            getPlayer().maxAmmo, getPlayer().ammo,
+            getPlayer().maxHp, getPlayer().hp,
+            getPlayer().speed,
+            getPlayer().pickupRadius,
+            getPlayer().reloadTime,
+			getPlayer().damage, getPlayer().pierce, getPlayer().bounces
+        );
+
+        if (nextRound) {
+            playClickSound();
+            currentRound++;
+            roundTimer = 45.0f;
+            currentState = PLAYING;
+			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round
         }
     }
     else if (currentState == PAUSED)
@@ -139,6 +202,7 @@ void keyboardUp(unsigned char key, int x, int y)
 
 void keyboard(unsigned char key, int x, int y)
 {
+    playerKeyDown(key, x, y);
     worldKey(key, true);
 
     if (key == 27)
@@ -176,7 +240,9 @@ int main(int argc, char** argv)
     glEnable(GL_TEXTURE_2D);
 
     initMenu();
+    initShop();
     initWorld();
+    initPlayer(WIDTH, HEIGHT);
 
     PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
 
@@ -189,6 +255,9 @@ int main(int argc, char** argv)
     glutMouseFunc(mouse);
 
     glutKeyboardFunc(keyboard);
+    glutKeyboardUpFunc(playerKeyUp);
+    glutMotionFunc(playerMouseMove);
+    glutPassiveMotionFunc(playerMouseMove);
 
     glutKeyboardUpFunc(keyboardUp);
 
