@@ -6,6 +6,7 @@
 #include "menu.h"
 #include "world.h"
 #include "texture.h"
+#include "playerctl.h"
 
 enum GameState
 {
@@ -44,15 +45,18 @@ void display()
     else if (currentState == PLAYING)
     {
         drawWorld();
+        drawPlayer();
     }
     else if (currentState == PAUSED)
     {
         drawWorld();
+        drawPlayer();
         drawPauseMenu();
     }
     else if (currentState == GAMEOVER)
     {
         drawWorld();
+        drawPlayer();
         drawGameOver();
     }
 
@@ -67,7 +71,10 @@ void reshape(int w, int h)
 void update(int value)
 {
     if (currentState == PLAYING)
+    {
         updateWorld();
+        updatePlayer();
+    }
 
     glutPostRedisplay();
 
@@ -81,6 +88,7 @@ void playClickSound()
 
 void mouse(int button, int state, int x, int y)
 {
+    playerMouseButton(button, state, x, y, currentState == PLAYING);
     if (button != GLUT_LEFT_BUTTON || state != GLUT_DOWN)
         return;
 
@@ -116,6 +124,7 @@ void mouse(int button, int state, int x, int y)
 
 void keyboard(unsigned char key, int x, int y)
 {
+    playerKeyDown(key, x, y);
     if (key == 27)
     {
         if (currentState == PLAYING) {
@@ -152,6 +161,7 @@ int main(int argc, char** argv)
 
     initMenu();
     initWorld();
+    initPlayer(WIDTH, HEIGHT);
 
     PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
 
@@ -164,6 +174,9 @@ int main(int argc, char** argv)
     glutMouseFunc(mouse);
 
     glutKeyboardFunc(keyboard);
+    glutKeyboardUpFunc(playerKeyUp);
+    glutMotionFunc(playerMouseMove);
+    glutPassiveMotionFunc(playerMouseMove);
 
     glutTimerFunc(16, update, 0);
 
