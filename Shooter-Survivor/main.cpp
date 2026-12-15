@@ -76,6 +76,10 @@ void update(int value)
         updatePlayer();
     }
 
+        if (isPlayerDead())
+            currentState = GAMEOVER;
+    }
+
     glutPostRedisplay();
 
     glutTimerFunc(16, update, 0);
@@ -89,6 +93,9 @@ void playClickSound()
 void mouse(int button, int state, int x, int y)
 {
     playerMouseButton(button, state, x, y, currentState == PLAYING);
+    if (button == GLUT_LEFT_BUTTON)
+        worldMouseButton(state == GLUT_DOWN);   // lets the player hold to shoot
+
     if (button != GLUT_LEFT_BUTTON || state != GLUT_DOWN)
         return;
 
@@ -101,6 +108,7 @@ void mouse(int button, int state, int x, int y)
 
         if (action == 1) {
             playClickSound();
+            resetWorld();
             currentState = PLAYING;
         }
     }
@@ -118,13 +126,29 @@ void mouse(int button, int state, int x, int y)
         else if (action == 4)
             currentState = MENU;
     }
+    else if (currentState == GAMEOVER)
+    {
+        currentState = MENU;   // click anywhere to return to the menu
+    }
 
     glutPostRedisplay();
+}
+
+void mouseMove(int x, int y)
+{
+    worldMouseMove(x * WIDTH / windowW, HEIGHT - (y * HEIGHT / windowH));
+}
+
+void keyboardUp(unsigned char key, int x, int y)
+{
+    worldKey(key, false);
 }
 
 void keyboard(unsigned char key, int x, int y)
 {
     playerKeyDown(key, x, y);
+    worldKey(key, true);
+
     if (key == 27)
     {
         if (currentState == PLAYING) {
@@ -177,6 +201,12 @@ int main(int argc, char** argv)
     glutKeyboardUpFunc(playerKeyUp);
     glutMotionFunc(playerMouseMove);
     glutPassiveMotionFunc(playerMouseMove);
+
+    glutKeyboardUpFunc(keyboardUp);
+
+    glutPassiveMotionFunc(mouseMove);   // mouse moving, no button held
+
+    glutMotionFunc(mouseMove);          // mouse moving, button held
 
     glutTimerFunc(16, update, 0);
 
