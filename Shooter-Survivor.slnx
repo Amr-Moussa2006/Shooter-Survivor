@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Shooter-Survivor/Shooter-Survivor.vcxproj" Id="0f3c5883-a91a-4c74-a2b9-4327295fbbc6" />
+</Solution>

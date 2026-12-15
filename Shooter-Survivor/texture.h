@@ -1,0 +1,26 @@
+#ifndef TEXTURE_H
+#define TEXTURE_H
+
+#include <string>
+
+struct ButtonImage
+{
+    unsigned char* pixels;
+    int width;
+    int height;
+};
+
+ButtonImage loadButtonImage(const char* path);
+
+const int WIDTH = 1672;
+const int HEIGHT = 906;
+
+unsigned int loadTexture(const char* path);
+
+void drawTexture(
+    unsigned int texture,
+    float x, float y,
+    float width, float height
+);
+
+#endif
