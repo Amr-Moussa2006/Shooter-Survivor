@@ -16,9 +16,10 @@ struct Player {
 	float x = 0, y = 0, angle = 0;
 	float radius = 30;          // body hitbox (what enemies touch)
 	float pickupRadius = 70;    // how close a drop must be to be collected
-	int hp = 100, maxHp = 100;
+	int maxHp = 100;            // max health - the shop can raise this later
+	int hp = maxHp;             // current health, starts full
 	float invuln = 0;           // seconds of damage immunity left after a hit
-	int xp = 0, coins = 0;
+	int coins = 0;
 
 	float speed = 320;
 	float fireDelay = 0.2f;
@@ -29,7 +30,9 @@ struct Player {
 	int pierce = 0;
 	int bounces = 0;
 
-	int ammo = 12;
+	int ammo = 12;               // rounds in the magazine
+	int reserveAmmo = 36;        // spare rounds; reloading pulls from here, ammo drops add to it
+	int maxReserveAmmo = 120;    // cap on spare rounds (shop can raise this later)
 	float cooldown = 0, reloadLeft = 0;
 
 
