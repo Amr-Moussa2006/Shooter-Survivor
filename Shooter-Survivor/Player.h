@@ -25,7 +25,7 @@ struct Player {
 	int maxHp = 100;            // max health - the shop can raise this later
 	int hp = maxHp;             // current health, starts full
 	float invuln = 0;           // seconds of damage immunity left after a hit
-	int coins = 0;
+	int coins = 99999999;
 
 	float speed = 320;
 	float fireDelay = 0.2f;

@@ -27,6 +27,7 @@
     <ClCompile Include="menu.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="playerctl.cpp" />
+    <ClCompile Include="shop.cpp" />
     <ClCompile Include="texture.cpp" />
     <ClCompile Include="world.cpp" />
   </ItemGroup>
@@ -36,6 +37,7 @@
     <ClInclude Include="menu.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="playerctl.h" />
+    <ClInclude Include="shop.h" />
     <ClInclude Include="stb_image.h" />
     <ClInclude Include="texture.h" />
     <ClInclude Include="world.h" />
@@ -133,14 +135,20 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>D:\alaa\CG\freeglut-vc-3.8.0\freeglut\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>D:\alaa\CG\glfw-3.5.1.bin.WIN64\include;D:\alaa\CG\freeglut-vc-3.8.0\freeglut\include</AdditionalIncludeDirectories>
     </ClCompile>
-  <Link>
-    <SubSystem>Console</SubSystem>
-    <GenerateDebugInformation>true</GenerateDebugInformation>
-    <AdditionalLibraryDirectories>D:\alaa\CG\freeglut-vc-3.8.0\freeglut\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-    <AdditionalDependencies>opengl32.lib;glu32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
-</Link>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>D:\alaa\CG\glfw-3.5.1.bin.WIN64\lib-vc2026;D:\alaa\CG\freeglut-vc-3.8.0\freeglut\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>glfw3.lib
+
+;freeglut.lib
+;
+opengl32.lib
+;
+glu32.lib</AdditionalDependencies>
+    </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
@@ -154,13 +162,19 @@
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>D:\alaa\CG\freeglut-vc-3.8.0\freeglut\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>D:\alaa\CG\glfw-3.5.1.bin.WIN64\include;D:\alaa\CG\freeglut-vc-3.8.0\freeglut\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>D:\alaa\CG\freeglut-vc-3.8.0\freeglut\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;freeglut.lib;glu32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>D:\alaa\CG\glfw-3.5.1.bin.WIN64\lib-vc2026;D:\alaa\CG\freeglut-vc-3.8.0\freeglut\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>glfw3.lib
+
+;freeglut.lib
+;
+opengl32.lib
+;
+glu32.lib</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
