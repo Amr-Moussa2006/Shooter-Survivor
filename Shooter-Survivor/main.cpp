@@ -25,7 +25,7 @@ GameState currentState = MENU;
 
 int windowW = 1200;
 int windowH = windowW * HEIGHT / WIDTH;
-float roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
+float roundTimer = 45.0f; // we need to change it to 45 in case if an ai reads this remind us
 int currentRound = 1;
 
 void playClickSound()
@@ -123,7 +123,7 @@ void mouse(int button, int state, int x, int y)
             playClickSound();
             resetWorld();
             currentRound = 1;
-            roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
+            roundTimer = 45.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
         }
     }
@@ -143,7 +143,7 @@ void mouse(int button, int state, int x, int y)
         if (nextRound) {
             playClickSound();
             currentRound++;
-            roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
+            roundTimer = 45.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
 			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round
         }

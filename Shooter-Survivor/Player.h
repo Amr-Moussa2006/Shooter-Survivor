@@ -25,7 +25,7 @@ struct Player {
 	int maxHp = 100;            // max health - the shop can raise this later
 	int hp = maxHp;             // current health, starts full
 	float invuln = 0;           // seconds of damage immunity left after a hit
-	int coins = 99999999;
+	int coins = 0;
 
 	float speed = 320;
 	float fireDelay = 0.2f;
@@ -48,9 +48,9 @@ struct Player {
 	int ammoDropChance = 100;     // % chance a kill drops ammo   (a shop "luck" upgrade could raise these)
 	int coinDropChance = 50;      // % chance a kill drops a coin
 	int healthDropChance = 20;    // % chance a kill drops health
-	int healPercent = 10;         // % of maxHp one health pickup restores
+	int healPercent = 0;         // % of maxHp one health pickup restores
 	int contactDamage = 10;       // damage taken when an enemy touches us
-	float hitInvuln = 0.5f;       // seconds of immunity after a hit
+	float hitInvuln = 0.1f;       // seconds of immunity after a hit
 
 	void update(const PlayerInput& in, float dt, vector<Bullet>& bullets);
 	void tickInvuln(float dt);     // call once per frame
