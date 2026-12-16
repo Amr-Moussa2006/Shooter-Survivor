@@ -28,7 +28,7 @@ struct Player {
 	int coins = 0;
 
 	float speed = 320;
-	float fireDelay = 0.2f;
+	float fireDelay = 0.6f;
 	float reloadTime = 1.2f;
 	int maxAmmo = 12;
 	int multishot = 1;
@@ -48,7 +48,7 @@ struct Player {
 	int ammoDropChance = 100;     // % chance a kill drops ammo   (a shop "luck" upgrade could raise these)
 	int coinDropChance = 50;      // % chance a kill drops a coin
 	int healthDropChance = 20;    // % chance a kill drops health
-	int healPercent = 0;         // % of maxHp one health pickup restores
+	int healPercent = 10;         // % of maxHp one health pickup restores
 	int contactDamage = 10;       // damage taken when an enemy touches us
 	float hitInvuln = 0.1f;       // seconds of immunity after a hit
 

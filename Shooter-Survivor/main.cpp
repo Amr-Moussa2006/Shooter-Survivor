@@ -52,11 +52,10 @@ void display()
     else if (currentState == PLAYING)
     {
         drawWorld();
-        drawShop();
     }
     else if (currentState == SHOP)
     {
-        drawWorld();
+        drawShop(getPlayer().coins, currentRound); // Pass your player's coins variable
     }
     else if (currentState == PAUSED)
     {
@@ -121,6 +120,7 @@ void mouse(int button, int state, int x, int y)
         if (action == 1) {
             playClickSound();
             resetWorld();
+            resetShop();
             currentRound = 1;
             roundTimer = 45.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
@@ -225,6 +225,7 @@ int main(int argc, char** argv)
     initMenu();
     initPlayer(1968, 1280);   // before initWorld: resetWorld() resets the player
     initWorld();
+    initShop();
 
     glutDisplayFunc(display);
 

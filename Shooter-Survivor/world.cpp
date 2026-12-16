@@ -9,6 +9,10 @@
 #include "texture.h"
 #include "collision.h"
 #include "playerctl.h"
+
+extern float roundTimer;
+extern int currentRound;
+
 using namespace std;
 
 // Debug: draw the player's body hitbox and pickup-range rings
@@ -23,8 +27,20 @@ float camY = 0.0f;
 
 static vector<Enemy> enemies;
 static vector<Pickup> pickups;
-static float spawnTimer = 0.0f; // reste to 2.0f after finishig testing
+static float spawnTimer = 2.0f; // reste to 2.0f after finishig testing
 static int nextEnemyId = 1;
+
+static void drawCenteredText(float y, const std::string& text, void* font) {
+    int textWidth = 0;
+    for (char c : text) {
+        textWidth += glutBitmapWidth(font, c);
+    }
+    float x = (WIDTH - textWidth) / 2.0f;
+    glRasterPos2f(x, y);
+    for (char c : text) {
+        glutBitmapCharacter(font, c);
+    }
+}
 
 static void spawnEnemy(float x, float y)
 {
@@ -173,6 +189,26 @@ void drawWorld()
         ammo = "Ammo: " + to_string(player.ammo) + " / " + to_string(player.reserveAmmo);
 
     drawText(20, HEIGHT - 100, ammo);
+
+    glDisable(GL_TEXTURE_2D); // Essential so textures don't tint or hide bitmap text
+
+    // 1. Round number at the top center
+    glColor3f(1.0f, 1.0f, 1.0f);
+    std::string roundStr = "ROUND " + std::to_string(currentRound);
+    drawCenteredText(HEIGHT - 45.0f, roundStr, GLUT_BITMAP_TIMES_ROMAN_24);
+
+    // 2. Countdown timer right below it (turns red in the last 5 seconds)
+    int secondsLeft = std::max(0, (int)std::ceil(roundTimer));
+    if (secondsLeft <= 5)
+        glColor3f(1.0f, 0.3f, 0.3f);
+    else
+        glColor3f(1.0f, 0.9f, 0.2f);
+
+    std::string timerStr = std::to_string(secondsLeft) + "s";
+    drawCenteredText(HEIGHT - 80.0f, timerStr, GLUT_BITMAP_HELVETICA_18);
+
+    glEnable(GL_TEXTURE_2D); // Re-enable textures for the next frame
+
 }
 
 
