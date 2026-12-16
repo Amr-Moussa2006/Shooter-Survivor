@@ -232,6 +232,12 @@ bool handleShopClick(float x, float y, int& playerCoins,
                     break;
                 }
             }
+
+            if (x >= NEXT_X && x <= NEXT_X + NEXT_W &&
+                y >= NEXT_Y && y <= NEXT_Y + NEXT_H) {
+                return true;
+            }
+
             return false;
         }
     }

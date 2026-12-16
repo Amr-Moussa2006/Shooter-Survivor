@@ -25,7 +25,7 @@ GameState currentState = MENU;
 
 int windowW = 1200;
 int windowH = windowW * HEIGHT / WIDTH;
-float roundTimer = 45.0f;
+float roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
 int currentRound = 1;
 
 void playClickSound()
@@ -49,27 +49,6 @@ void display()
     {
         drawMenu();
     }
-    else if (currentState == SHOP)
-    {
-        bool nextRound = handleShopClick(
-            getPlayer().x, getPlayer().y,
-            getPlayer().coins,
-            getPlayer().maxAmmo, getPlayer().ammo,
-            getPlayer().maxHp, getPlayer().hp,
-            getPlayer().speed,
-            getPlayer().pickupRadius,
-            getPlayer().reloadTime,
-			getPlayer().damage, getPlayer().pierce, getPlayer().bounces
-        );
-
-        if (nextRound) {
-            playClickSound();
-            currentRound++;
-            roundTimer = 45.0f;
-            currentState = PLAYING;
-			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round
-        }
-    }
     else if (currentState == PLAYING)
     {
         drawWorld();
@@ -77,8 +56,6 @@ void display()
     }
     else if (currentState == SHOP)
     {
-        drawWorld();
-        drawPlayer();
         drawShop(getPlayer().coins, currentRound); // Pass your player's coins variable
     }
     else if (currentState == PAUSED)
@@ -120,9 +97,8 @@ void update(int value)
         }
     }
 
-        if (isPlayerDead())
-            currentState = GAMEOVER;
-    }
+    if (isPlayerDead())
+        currentState = GAMEOVER;
 
     glutPostRedisplay();
 
@@ -148,14 +124,14 @@ void mouse(int button, int state, int x, int y)
             playClickSound();
             resetWorld();
             currentRound = 1;
-            roundTimer = 45.0f;
+            roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
         }
     }
     else if (currentState == SHOP)
     {
         bool nextRound = handleShopClick(
-            getPlayer().x, getPlayer().y,
+            x, y,
             getPlayer().coins,
             getPlayer().maxAmmo, getPlayer().ammo,
             getPlayer().maxHp, getPlayer().hp,
@@ -168,7 +144,7 @@ void mouse(int button, int state, int x, int y)
         if (nextRound) {
             playClickSound();
             currentRound++;
-            roundTimer = 45.0f;
+            roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
 			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round
         }
