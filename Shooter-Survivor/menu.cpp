@@ -126,10 +126,8 @@ int handleMenuClick(int x, int y)
         return 1;
     else if (inside(x, y, RESUME_X, RESUME_Y, RESUME_W, RESUME_H, resumeButtonImage))
         return 2;
-    else if (inside(x, y, SHOP_X, SHOP_Y, SHOP_W, SHOP_H, shopButtonImage))
-        return 3;
     else if (inside(x, y, EXIT_X, EXIT_Y, EXIT_W, EXIT_H, exitButtonImage))
-        return 4;
+        return 3;
 
     return 0;
 }
@@ -159,8 +157,6 @@ void drawPauseMenu()
 
     drawTexture(resumeTexture, RESUME_X, RESUME_Y, RESUME_W, RESUME_H);
 
-    drawTexture(shopTexture, SHOP_X, SHOP_Y, SHOP_W, SHOP_H);
-
     drawTexture(exitTexture, EXIT_X, EXIT_Y, EXIT_W, EXIT_H);
 }
 
@@ -170,24 +166,3 @@ void drawGameOver()
 
     drawTexture(gameOverTexture, GAMEOVER_X, GAMEOVER_Y, GAMEOVER_W, GAMEOVER_H);
 }
-//
-//void drawShop()
-//{
-//    drawOverlay();
-//
-//    const char* lines[] = { "SHOP", "Coming soon", "Press ESC to go back" };
-//    float ys[] = { HEIGHT / 2.0f + 40, HEIGHT / 2.0f, HEIGHT / 2.0f - 40 };
-//
-//    glDisable(GL_TEXTURE_2D);
-//    glColor3f(1, 1, 1);
-//    for (int i = 0; i < 3; i++)
-//    {
-//        int w = 0;
-//        for (const char* c = lines[i]; *c; c++)
-//            w += glutBitmapWidth(GLUT_BITMAP_HELVETICA_18, *c);
-//
-//        glRasterPos2f((WIDTH - w) / 2.0f, ys[i]);
-//        for (const char* c = lines[i]; *c; c++)
-//            glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
-//    }
-//}
