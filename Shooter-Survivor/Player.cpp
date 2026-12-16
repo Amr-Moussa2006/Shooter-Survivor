@@ -69,4 +69,4 @@ void Player::update(const PlayerInput& in, float dt, vector<Bullet>& bullets) {
 		cooldown = fireDelay;
 	}
 
-}
+}

@@ -55,6 +55,7 @@ void display()
     }
     else if (currentState == SHOP)
     {
+        drawWorld();
         drawShop(getPlayer().coins, currentRound); // Pass your player's coins variable
     }
     else if (currentState == PAUSED)
@@ -94,8 +95,9 @@ void update(int value)
         }
     }
 
-    if (isPlayerDead())
+    if (currentState == PLAYING && isPlayerDead()){
         currentState = GAMEOVER;
+    }
 
     glutPostRedisplay();
 
@@ -157,8 +159,6 @@ void mouse(int button, int state, int x, int y)
         if (action == 2)
             currentState = PLAYING;
         else if (action == 3)
-            currentState = SHOP;
-        else if (action == 4)
             currentState = MENU;
     }
     else if (currentState == GAMEOVER)
