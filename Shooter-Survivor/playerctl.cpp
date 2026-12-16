@@ -32,8 +32,8 @@ void initPlayer(int w, int h) {
 void resetPlayer() {
     player = Player{};
     player.hp = player.maxHp;
-    player.x = worldW / 2.0f;
-    player.y = worldH / 2.0f;
+    player.x = 1968.0f / 2.0f;
+    player.y = 1280.0f / 2.0f;
     bullets.clear();
 }
 
@@ -64,8 +64,8 @@ void playerKeyUp(unsigned char k, int, int) {
 
 void playerMouseMove(int x, int y) {
     // same conversion main.cpp uses: window pixels -> world, y flipped
-    in.aimX = x * (float)worldW / windowW;
-    in.aimY = worldH - y * (float)worldH / windowH;
+    in.aimX = x * (float)WIDTH / windowW + camX;
+    in.aimY = (windowH - y) * (float)HEIGHT / windowH + camY;
 }
 
 void playerMouseButton(int button, int state, int x, int y, bool playing) {
