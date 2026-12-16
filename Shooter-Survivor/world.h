@@ -2,12 +2,17 @@
 #define WORLD_H
 
 #include <vector>
+#include "Player.h"
 using namespace std;
+
+extern float camX;
+extern float camY;
 
 void initWorld();
 void resetWorld();      // call when a new game starts (also resets the player)
 void updateWorld();     // call every PLAYING tick, after updatePlayer()
 void drawWorld();
+static void updateCamera(const Player&);
 
 bool isPlayerDead();
 
