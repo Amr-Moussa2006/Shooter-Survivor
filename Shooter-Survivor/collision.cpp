@@ -26,12 +26,27 @@ static void spawnDrops(Vec2 at, vector<Pickup>& pickups, const Player& p) {
 }
 
 void updateCollisions(Player& p, vector<Enemy>& enemies, vector<Bullet>& bullets,
+                      vector<EnemyProjectile>& projectiles,
                       vector<Pickup>& pickups, float dt) {
     // enemies touching the player
     p.tickInvuln(dt);
+    // if several touch at once, the strongest one counts
+    int contact = 0;
     for (const Enemy& e : enemies)
         if (p.touches(e.pos.x, e.pos.y, e.radius))
-            p.takeHit();        // Player decides if it lands (invuln) and how much it hurts
+            contact = max(contact, e.damage);
+    if (contact > 0)
+        p.takeHit(contact);     // Player decides if it lands (invuln)
+
+    // enemy projectiles vs the player (swept, like our own bullets)
+    for (EnemyProjectile& s : projectiles) {
+        Vec2 from = { s.pos.x - s.vel.x * dt, s.pos.y - s.vel.y * dt };
+        if (sweptHit(from, s.pos, s.radius, { p.x, p.y }, p.radius)) {
+            p.takeHit(s.damage);
+            s.alive = false;
+        }
+        else if (s.life <= 0) s.alive = false;
+    }
 
     // bullets vs enemies (swept, so fast bullets can't tunnel through)
     for (Bullet& b : bullets) {
@@ -63,4 +78,5 @@ void updateCollisions(Player& p, vector<Enemy>& enemies, vector<Bullet>& bullets
     prune(enemies, [](const Enemy& e)  { return e.hp <= 0; });
     prune(bullets, [](const Bullet& b) { return !b.alive; });
     prune(pickups, [](const Pickup& k) { return k.taken; });
+    prune(projectiles, [](const EnemyProjectile& s) { return !s.alive; });
 }

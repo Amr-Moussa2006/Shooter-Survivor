@@ -1,255 +1,163 @@
-
-#include <windows.h>
 #include <GL/glut.h>
+#include <cmath>
+#include <cstdlib>
+#include <vector>
 
 #include "enemy.h"
-#include "pickup.h"
-#include <algorithm>
-#include <vector>
-#include <cmath>
-#include <iostream>
+#include "texture.h"
 
 using namespace std;
 
-static vector<Enemy> enemies;
-struct EnemyBullet { float x, y, vx, vy, damage; bool active; };
-static vector<EnemyBullet> enemyBullets;
-static unsigned int enemyTextures[3] = { 0, 0, 0 };
+// ---- Round scaling (round 1 = base stats) ----
+static const float HEALTH_PER_ROUND = 0.15f;   // +15% of base health each round
+static const float DAMAGE_PER_ROUND = 0.10f;   // +10% of base damage each round
+
+static const int TANK_SHOT_DAMAGE = 10;
+
+// ---- Base stats per type, same order as EnemyType ----
+struct EnemyStats { float radius, speed; int health, damage; };
+static const EnemyStats STATS[ENEMY_TYPE_COUNT] = {
+    //  radius  speed  health  damage
+    {   32,     80,    40,     10 },   // CHASER
+    {   30,     100,   20,     15 },   // FAST_DASHER
+    {   52,     70,    120,    25 },   // TANK
+};
+
+// Where the creature sits inside its 250x220 image, so the sprite lines up with the hitbox.
+// Measured in image pixels from the top-left corner.
+struct SpriteInfo { float centerX, centerY, bodyHeight; };
+static const SpriteInfo SPRITES[ENEMY_TYPE_COUNT] = {
+    { 119, 110, 136 },
+    { 131, 107, 154 },
+    { 137, 110, 207 },
+};
+static const float IMAGE_W = 250.0f, IMAGE_H = 220.0f;
+
+static unsigned int enemyTextures[ENEMY_TYPE_COUNT] = { 0, 0, 0 };
 
 void initEnemyTextures()
 {
-    enemyTextures[CHASER] = loadTexture("images\\E1.png");
-    enemyTextures[FAST_DASHER] = loadTexture("images\\E2.png");
-    enemyTextures[TANK] = loadTexture("images\\E3.png");
-
-    cout << "Chaser: " << enemyTextures[CHASER] << endl;
-    cout << "Dasher: " << enemyTextures[FAST_DASHER] << endl;
-    cout << "Tank: " << enemyTextures[TANK] << endl;
+    enemyTextures[CHASER]      = loadTexture("Images/E1.png");
+    enemyTextures[FAST_DASHER] = loadTexture("Images/E2.png");
+    enemyTextures[TANK]        = loadTexture("Images/E3.png");
 }
-void spawnRandomEnemy()
+
+EnemyType randomEnemyType()
 {
-    float x = 30 + rand() % 740;
-    float y = 30 + rand() % 540;
-    switch (rand() % 4)
-    {
-    case 0: x = 30;  break;  
-    case 1: x = 770; break;  
-    case 2: y = 30;  break;  
-    default: y = 570; break; 
-    }
-
-    int type = rand() % 3;
-
-    spawnEnemy(x, y, (EnemyType)type);
+    return (EnemyType)(rand() % ENEMY_TYPE_COUNT);
 }
-void spawnEnemy(float x, float y, EnemyType type)
+
+static int scaled(int base, float perRound, int round)
 {
+    return (int)lroundf(base * (1.0f + perRound * (round - 1)));
+}
+
+Enemy makeEnemy(Vec2 pos, EnemyType type, int round, int id)
+{
+    const EnemyStats& s = STATS[type];
+
     Enemy e = {};
-
-    e.x = x;
-    e.y = y;
+    e.pos = pos;
     e.type = type;
-    e.alive = true;
-
-    if (type == CHASER)
-    {
-        e.speed = 80;
-        e.health = 40;
-        e.maxHealth = 40;
-        e.radius = 22;
-        e.damage = 10;
-    }
-    else if (type == FAST_DASHER)
-    {
-        e.speed = 100;
-        e.health = 20;
-        e.maxHealth = 20;
-        e.radius = 19;
-        e.damage = 15;
-    }
-    else
-    {
-        e.speed = 70;
-        e.health = 120;
-        e.maxHealth = 120;
-        e.radius = 30;
-        e.damage = 25;
-    }
-
-    e.dashTimer = 0;
-    e.dashCooldown = 2;
-
-    e.texture = enemyTextures[type];
-
-    enemies.push_back(e);
+    e.id = id;
+    e.radius = s.radius;
+    e.speed = s.speed;
+    e.hp = e.maxHp = scaled(s.health, HEALTH_PER_ROUND, round);
+    e.damage = scaled(s.damage, DAMAGE_PER_ROUND, round);
+    e.shotDamage = scaled(TANK_SHOT_DAMAGE, DAMAGE_PER_ROUND, round);
+    e.dashCooldown = 2.0f;
+    return e;
 }
 
-void updateEnemies(float playerX, float playerY, float dt)
+void updateEnemies(vector<Enemy>& enemies, vector<EnemyProjectile>& projectiles,
+                   Vec2 target, float dt)
 {
-    for (int i = 0; i < (int)enemies.size(); i++)
-    {
-        Enemy& e = enemies[i];
+    // move existing projectiles first, so new ones start at the tank
+    for (EnemyProjectile& p : projectiles) {
+        p.pos.x += p.vel.x * dt;
+        p.pos.y += p.vel.y * dt;
+        p.life -= dt;
+    }
 
-        if (!e.alive)
-            continue;
+    for (Enemy& e : enemies) {
+        float dx = target.x - e.pos.x;
+        float dy = target.y - e.pos.y;
+        float distance = hypotf(dx, dy);
+        if (distance < 0.001f) continue;
 
-        float dx = playerX - e.x;
-        float dy = playerY - e.y;
+        Vec2 dir = { dx / distance, dy / distance };
 
-        float distance = sqrt(dx * dx + dy * dy);
-
-        if (distance < 0.001f)
-            continue;
-
-        float dirX = dx / distance;
-        float dirY = dy / distance;
-        if (e.type == TANK)
-        {
+        if (e.type == TANK) {
             e.shootTimer += dt;
-
-            if (e.shootTimer >= 2.0f)   
-            {
-                enemyBullets.push_back({ e.x, e.y, dirX * 250, dirY * 250, 10, true });
+            if (e.shootTimer >= SHOOT_COOLDOWN) {
+                projectiles.push_back({ e.pos,
+                    { dir.x * PROJECTILE_SPEED, dir.y * PROJECTILE_SPEED },
+                    PROJECTILE_RADIUS, e.shotDamage, PROJECTILE_LIFE, true });
                 e.shootTimer = 0;
             }
         }
+
         float movementSpeed = e.speed;
 
-        if (e.type == FAST_DASHER)
-        {
+        if (e.type == FAST_DASHER) {
             e.dashCooldown -= dt;
-
-            if (e.dashTimer > 0)
-            {
+            if (e.dashTimer <= 0 && e.dashCooldown <= 0) {
+                e.dashDir = dir;
+                e.dashTimer = 0.3f;
+                e.dashCooldown = 2.0f;
+            }
+            if (e.dashTimer > 0) {
                 e.dashTimer -= dt;
                 movementSpeed = e.speed * 3;
-            }
-            else if (e.dashCooldown <= 0)
-            {
-                e.dashDirectionX = dirX;
-                e.dashDirectionY = dirY;
-
-                e.dashTimer = 0.3f;
-                e.dashCooldown = 2;
-
-                movementSpeed = e.speed * 3;
+                dir = e.dashDir;          // a dash keeps its starting direction
             }
         }
 
         float stopDistance = e.radius + 15;
-        float movement = movementSpeed * dt;
-
-        if (distance > stopDistance)
-        {
+        if (distance > stopDistance) {
+            float movement = movementSpeed * dt;
             if (movement > distance - stopDistance)
                 movement = distance - stopDistance;
-
-            if (e.type == FAST_DASHER && e.dashTimer > 0)
-            {
-                e.x += e.dashDirectionX * movement;
-                e.y += e.dashDirectionY * movement;
-            }
-            else
-            {
-                e.x += dirX * movement;
-                e.y += dirY * movement;
-            }
+            e.pos.x += dir.x * movement;
+            e.pos.y += dir.y * movement;
         }
     }
 }
 
-void drawEnemies()
+static void fillCircle(Vec2 c, float r)
 {
-    for (int i = 0; i < (int)enemies.size(); i++)
-    {
-        Enemy& e = enemies[i];
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex2f(c.x, c.y);
+    for (int i = 0; i <= 20; i++) {
+        float a = i * 6.2831853f / 20;
+        glVertex2f(c.x + cosf(a) * r, c.y + sinf(a) * r);
+    }
+    glEnd();
+}
 
-        if (!e.alive)
+void drawEnemies(const vector<Enemy>& enemies)
+{
+    for (const Enemy& e : enemies) {
+        if (enemyTextures[e.type] == 0) {      // image failed to load
+            glColor3f(0.6f, 0.3f, 0.8f);
+            fillCircle(e.pos, e.radius);
             continue;
-
-        if (e.texture != 0)
-        {
-            drawTexture(
-                e.texture,
-                e.x - e.radius,
-                e.y - e.radius,
-                e.radius * 2,
-                e.radius * 2
-            );
-        }
-    }
-    glColor3f(1.0f, 0.0f, 0.0f);   
-
-    for (const EnemyBullet& b : enemyBullets)
-    {
-        glBegin(GL_TRIANGLE_FAN);
-        glVertex2f(b.x, b.y);
-
-        for (int j = 0; j <= 20; j++)
-        {
-            float angle = j * 6.2831853f / 20;
-            glVertex2f(b.x + cos(angle) * 5, b.y + sin(angle) * 5);
         }
 
-        glEnd();
-    }
+        const SpriteInfo& s = SPRITES[e.type];
+        float scale = e.radius * 2.4f / s.bodyHeight;
 
-    /*glColor3f(1, 1, 1);*/
-}
-void damageEnemy(int index, float damage)
-{
-    if (index < 0 || index >= (int)enemies.size())
-        return;
-
-    Enemy& e = enemies[index];
-
-    if (!e.alive)
-        return;
-
-    e.health -= damage;
-
-    if (e.health <= 0)
-    {
-        e.alive = false;
-        spawnRandomPickup(e.x, e.y);
+        drawTexture(enemyTextures[e.type],
+                    e.pos.x - s.centerX * scale,
+                    e.pos.y - (IMAGE_H - s.centerY) * scale,   // y is flipped
+                    IMAGE_W * scale,
+                    IMAGE_H * scale);
     }
 }
 
-void clearEnemies()
+void drawEnemyProjectiles(const vector<EnemyProjectile>& projectiles)
 {
-    enemies.clear();
-    enemyBullets.clear();
-}
-
-int getEnemyCount()
-{
-    return (int)enemies.size();
-}
-float updateEnemyBullets(float playerX, float playerY, float dt)
-{
-    float totalDamage = 0;
-
-    for (EnemyBullet& b : enemyBullets)
-    {
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-
-        float dx = playerX - b.x;
-        float dy = playerY - b.y;
-
-        if (dx * dx + dy * dy <= 20 * 20)   
-        {
-            totalDamage += b.damage;
-            b.active = false;
-        }
-        else if (b.x < 0 || b.x > 800 || b.y < 0 || b.y > 600)
-            b.active = false;
-    }
-
-    enemyBullets.erase(
-        remove_if(enemyBullets.begin(), enemyBullets.end(),
-            [](const EnemyBullet& b) { return !b.active; }),
-        enemyBullets.end());
-
-    return totalDamage;
+    glColor3f(1.0f, 0.2f, 0.2f);
+    for (const EnemyProjectile& p : projectiles)
+        fillCircle(p.pos, p.radius);
 }

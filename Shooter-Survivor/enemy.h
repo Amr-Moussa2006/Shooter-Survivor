@@ -1,52 +1,61 @@
 #ifndef ENEMY_H
 #define ENEMY_H
 
-#include "texture.h"
+#include <vector>
+using namespace std;
+
+struct Vec2 { float x, y; };
 
 enum EnemyType
 {
     CHASER,
     FAST_DASHER,
-    TANK
+    TANK,              // the one that shoots
+    ENEMY_TYPE_COUNT
 };
 
+// The only Enemy struct in the game (collision, world and enemy code all use it)
 struct Enemy
 {
-    float x, y;
-
-    float speed;
-    float health;
-    float maxHealth;
-    float radius;
-    float damage;
-
+    Vec2 pos;
     EnemyType type;
+    int id;                 // used so piercing bullets don't hit the same enemy twice
 
-    bool alive;
+    float radius;           // hitbox
+    float speed;
+    int hp, maxHp;          // already scaled by round
+    int damage;             // contact damage, scaled by round
+    int shotDamage;         // projectile damage, scaled by round
 
-    float dashTimer;
-    float dashCooldown;
-
-    float dashDirectionX;
-    float dashDirectionY;
+    float dashTimer, dashCooldown;
+    Vec2 dashDir;
     float shootTimer;
-
-    unsigned int texture;
 };
 
-void initEnemyTextures();
-void spawnRandomEnemy();
-void spawnEnemy(float x, float y, EnemyType type);
+struct EnemyProjectile
+{
+    Vec2 pos, vel;
+    float radius;           // hitbox
+    int damage;
+    float life;             // seconds left
+    bool alive;
+};
 
-void updateEnemies(float playerX, float playerY, float dt);
+// Tank projectile
+const float PROJECTILE_RADIUS = 10.0f;    // hitbox, also the drawn size
+const float PROJECTILE_SPEED  = 300.0f;   // world units per second (player moves at 320)
+const float PROJECTILE_LIFE   = 4.0f;
+const float SHOOT_COOLDOWN    = 2.0f;
 
-void drawEnemies();
+void initEnemyTextures();    // call once, after the window exists
+EnemyType randomEnemyType();
+Enemy makeEnemy(Vec2 pos, EnemyType type, int round, int id);
 
-float updateEnemyBullets(float playerX, float playerY, float dt);
-void damageEnemy(int index, float damage);
+// Movement, dashing, shooting, and moving projectiles. Hits are handled in collision.cpp.
+void updateEnemies(vector<Enemy>& enemies, vector<EnemyProjectile>& projectiles,
+                   Vec2 target, float dt);
 
-void clearEnemies();
-
-int getEnemyCount();
+void drawEnemies(const vector<Enemy>& enemies);
+void drawEnemyProjectiles(const vector<EnemyProjectile>& projectiles);
 
 #endif

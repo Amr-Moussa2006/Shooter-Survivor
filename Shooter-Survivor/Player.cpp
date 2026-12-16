@@ -14,9 +14,9 @@ static bool circlesOverlap(float ax, float ay, float ar, float bx, float by, flo
 bool Player::touches(float ox, float oy, float or_) const    { return circlesOverlap(x, y, radius, ox, oy, or_); }
 bool Player::canPickUp(float ox, float oy, float or_) const  { return circlesOverlap(x, y, pickupRadius, ox, oy, or_); }
 
-bool Player::takeHit() {
+bool Player::takeHit(int damage) {
 	if (invuln > 0) return false;
-	hp -= contactDamage;
+	hp -= damage;
 	invuln = hitInvuln;
 	return true;
 }

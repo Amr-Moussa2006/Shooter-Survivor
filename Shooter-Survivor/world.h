@@ -11,6 +11,7 @@ extern float camY;
 void initWorld();
 void resetWorld();      // call when a new game starts (also resets the player)
 void updateWorld();     // call every PLAYING tick, after updatePlayer()
+void startRound();      // clears leftover enemies so the new round's stats apply
 void drawWorld();
 static void updateCamera(const Player&);
 

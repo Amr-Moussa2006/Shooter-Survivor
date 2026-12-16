@@ -17,6 +17,7 @@ using namespace std;
 
 // Debug: draw the player's body hitbox and pickup-range rings
 static const bool SHOW_PLAYER_HITBOX = false;
+static const bool SHOW_ENEMY_HITBOXES = false;   // enemy + projectile hitboxes
 
 unsigned int battleFieldTexture;
 
@@ -27,6 +28,7 @@ float camY = 0.0f;
 
 static vector<Enemy> enemies;
 static vector<Pickup> pickups;
+static vector<EnemyProjectile> enemyProjectiles;
 static float spawnTimer = 2.0f; // reste to 2.0f after finishig testing
 static int nextEnemyId = 1;
 
@@ -44,15 +46,13 @@ static void drawCenteredText(float y, const std::string& text, void* font) {
 
 static void spawnEnemy(float x, float y)
 {
-    Enemy e;
-    e.pos = { x, y };
-    e.id = nextEnemyId++;
-    enemies.push_back(e);
+    enemies.push_back(makeEnemy({ x, y }, randomEnemyType(), currentRound, nextEnemyId++));
 }
 
 void initWorld()
 {
     battleFieldTexture = loadTexture("Images/BattleField.png");
+    initEnemyTextures();
     srand((unsigned)time(nullptr));
     resetWorld();
 }
@@ -61,11 +61,17 @@ void resetWorld()
 {
     resetPlayer();
     pickups.clear();
-    enemies.clear();
+    startRound();
     spawnEnemy(100, 800);
     spawnEnemy(1500, 800);
     spawnEnemy(1400, 100);
-    spawnTimer = 0.0f; // reste to 2.0f after finishig testing
+    spawnTimer = 2.0f; // reste to 2.0f after finishig testing
+}
+
+void startRound()
+{
+    enemies.clear();
+    enemyProjectiles.clear();
 }
 
 bool isPlayerDead() { return getPlayer().hp <= 0; }
@@ -83,10 +89,10 @@ void updateWorld()
 {
     Player& player = getPlayer();
 
-    // Enemy spawning: every 2 seconds, up to 15, just off screen
+    // Enemy spawning: every 2 seconds, up to 100, just off screen
     spawnTimer -= FRAME_DT;
     if (spawnTimer <= 0) {
-        spawnTimer = 0.0f; // reste to 2.0f after finishig testing
+        spawnTimer = 2.0f; // reste to 2.0f after finishig testing
         if (enemies.size() < 100) {
             float angle = rand() / (float)RAND_MAX * 6.2831853f;
             float dist = hypotf((float)WIDTH, (float)HEIGHT) / 2 + 60;
@@ -95,14 +101,10 @@ void updateWorld()
         }
     }
 
-    // Enemies chase the player
-    for (Enemy& e : enemies) {
-        float ex = player.x - e.pos.x, ey = player.y - e.pos.y;
-        float d = hypotf(ex, ey);
-        if (d > 1) { e.pos.x += ex / d * 90 * FRAME_DT; e.pos.y += ey / d * 90 * FRAME_DT; }
-    }
+    // Enemies chase, dash and shoot
+    updateEnemies(enemies, enemyProjectiles, { player.x, player.y }, FRAME_DT);
 
-    updateCollisions(player, enemies, getBullets(), pickups, FRAME_DT);
+    updateCollisions(player, enemies, getBullets(), enemyProjectiles, pickups, FRAME_DT);
 
     updateCamera(player);
 }
@@ -147,9 +149,17 @@ void drawWorld()
         drawCircle({ player.x, player.y }, player.pickupRadius);
     }
 
-    glColor3f(1, 0.2f, 0.2f);
-    for (const Enemy& e : enemies)
-        drawCircle(e.pos, e.radius);
+    drawEnemies(enemies);
+    drawEnemyProjectiles(enemyProjectiles);
+
+    if (SHOW_ENEMY_HITBOXES) {
+        glColor3f(1, 0.2f, 0.2f);
+        for (const Enemy& e : enemies)
+            drawCircle(e.pos, e.radius);
+        glColor3f(1, 1, 1);
+        for (const EnemyProjectile& s : enemyProjectiles)
+            drawCircle(s.pos, s.radius);
+    }
 
     for (const Pickup& k : pickups) {
         if (k.type == Drop::Ammo)
@@ -221,4 +231,4 @@ static void updateCamera(const Player& player) {
 
     camX = clamp(targetX, 0.0f, maxX);
     camY = clamp(targetY, 0.0f, maxY);
-}
+}

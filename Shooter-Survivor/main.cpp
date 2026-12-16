@@ -121,9 +121,9 @@ void mouse(int button, int state, int x, int y)
 
         if (action == 1) {
             playClickSound();
+            currentRound = 1;      // before resetWorld(), so enemies spawn with round 1 stats
             resetWorld();
             resetShop();
-            currentRound = 1;
             roundTimer = 45.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
         }
@@ -144,6 +144,7 @@ void mouse(int button, int state, int x, int y)
         if (nextRound) {
             playClickSound();
             currentRound++;
+            startRound();
             roundTimer = 45.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
 			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round

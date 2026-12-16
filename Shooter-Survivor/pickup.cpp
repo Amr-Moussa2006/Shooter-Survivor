@@ -12,13 +12,17 @@
 
 using namespace std;
 
-struct Pickup
+// private to this file: collision.h has its own, different Pickup
+namespace
 {
-    float x, y;
-    PickupType type;
-    bool active;
-    unsigned int texture;
-};
+    struct Pickup
+    {
+        float x, y;
+        PickupType type;
+        bool active;
+        unsigned int texture;
+    };
+}
 
 static vector<Pickup> pickups;
 
