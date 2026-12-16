@@ -44,24 +44,20 @@ void display()
     else if (currentState == SHOP)
     {
         drawWorld();
-        drawPlayer();
         drawShop();
     }
     else if (currentState == PLAYING)
     {
         drawWorld();
-        drawPlayer();
     }
     else if (currentState == PAUSED)
     {
         drawWorld();
-        drawPlayer();
         drawPauseMenu();
     }
     else if (currentState == GAMEOVER)
     {
         drawWorld();
-        drawPlayer();
         drawGameOver();
     }
 
@@ -193,7 +189,7 @@ int main(int argc, char** argv)
     glEnable(GL_TEXTURE_2D);
 
     initMenu();
-    initPlayer(WIDTH, HEIGHT);   // before initWorld: resetWorld() resets the player
+    initPlayer(1968, 1280);   // before initWorld: resetWorld() resets the player
     initWorld();
 
     glutDisplayFunc(display);

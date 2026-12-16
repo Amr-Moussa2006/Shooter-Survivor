@@ -4,6 +4,7 @@
 #include <ctime>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include "world.h"
 #include "texture.h"
 #include "collision.h"
@@ -14,6 +15,11 @@ using namespace std;
 static const bool SHOW_PLAYER_HITBOX = false;
 
 unsigned int battleFieldTexture;
+
+static const float MAP_W = 1968.0f;
+static const float MAP_H = 1280.0f;
+float camX = 0.0f;
+float camY = 0.0f;
 
 static vector<Enemy> enemies;
 static vector<Pickup> pickups;
@@ -81,6 +87,8 @@ void updateWorld()
     }
 
     updateCollisions(player, enemies, getBullets(), pickups, FRAME_DT);
+
+    updateCamera(player);
 }
 
 static void drawCircle(Vec2 c, float r, GLenum mode = GL_LINE_LOOP)
@@ -99,43 +107,63 @@ static void drawText(float x, float y, const string& s)
     for (char c : s) glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, c);
 }
 
+
 void drawWorld()
 {
     const Player& player = getPlayer();
 
-    float x = (WIDTH - 1968) / 2.0f;
-    float y = (HEIGHT - 1280) / 2.0f;
-    drawTexture(battleFieldTexture, x, y, 1968, 1280);
+    glPushMatrix();
+    glTranslatef(-camX, -camY, 0.0f);
+
+    drawTexture(battleFieldTexture, 0, 0, MAP_W, MAP_H);
 
     glLineWidth(2);
 
     if (SHOW_PLAYER_HITBOX) {
-        if (player.invuln > 0) glColor3f(1, 0.3f, 0.3f); else glColor3f(0.2f, 1, 0.2f);
+        if (player.invuln > 0)
+            glColor3f(1, 0.3f, 0.3f);
+        else
+            glColor3f(0.2f, 1, 0.2f);
+
         drawCircle({ player.x, player.y }, player.radius);
+
         glColor3f(0.3f, 0.5f, 1);
         drawCircle({ player.x, player.y }, player.pickupRadius);
     }
 
-    // Enemies and drops have no sprites yet, so they stay as circles
     glColor3f(1, 0.2f, 0.2f);
-    for (const Enemy& e : enemies) drawCircle(e.pos, e.radius);
+    for (const Enemy& e : enemies)
+        drawCircle(e.pos, e.radius);
 
     for (const Pickup& k : pickups) {
-        if (k.type == Drop::Ammo)      glColor3f(1, 1, 0.3f);
-        else if (k.type == Drop::Coin) glColor3f(1, 0.6f, 0);
-        else                           glColor3f(0, 1, 1);
+        if (k.type == Drop::Ammo)
+            glColor3f(1, 1, 0.3f);
+        else if (k.type == Drop::Coin)
+            glColor3f(1, 0.6f, 0);
+        else
+            glColor3f(0, 1, 1);
+
         drawCircle(k.pos, k.radius);
     }
 
-    // HUD
-    float hpFrac = player.maxHp > 0 ? (float)(player.hp > 0 ? player.hp : 0) / player.maxHp : 0;
+    drawPlayer();
+
+    glPopMatrix();
+
+    float hpFrac = player.maxHp > 0
+        ? (float)(player.hp > 0 ? player.hp : 0) / player.maxHp
+        : 0;
+
     glColor3f(0.2f, 0.2f, 0.2f);
     glRectf(20, HEIGHT - 50, 320, HEIGHT - 20);
+
     glColor3f(0.2f, 1, 0.2f);
     glRectf(20, HEIGHT - 50, 20 + 300 * hpFrac, HEIGHT - 20);
+
     glColor3f(1, 1, 1);
     drawText(20, HEIGHT - 75, "HP: " + to_string(player.hp) + "/" + to_string(player.maxHp)
-                              + "   Coins: " + to_string(player.coins));
+        + "   Coins: " + to_string(player.coins));
+
     string ammo;
     if (player.reloadLeft > 0)
         ammo = "Reloading...   Reserve: " + to_string(player.reserveAmmo);
@@ -143,5 +171,18 @@ void drawWorld()
         ammo = "OUT OF AMMO - find an ammo drop!";
     else
         ammo = "Ammo: " + to_string(player.ammo) + " / " + to_string(player.reserveAmmo);
+
     drawText(20, HEIGHT - 100, ammo);
+}
+
+
+static void updateCamera(const Player& player) {
+    float targetX = player.x - WIDTH * 0.5f;
+    float targetY = player.y - HEIGHT * 0.5f;
+
+    float maxX = max(0.0f, MAP_W - WIDTH);
+    float maxY = max(0.0f, MAP_H - HEIGHT);
+
+    camX = clamp(targetX, 0.0f, maxX);
+    camY = clamp(targetY, 0.0f, maxY);
 }
