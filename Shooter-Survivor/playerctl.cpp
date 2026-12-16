@@ -16,6 +16,7 @@ static Player player;
 static PlayerInput in;
 static vector<Bullet> bullets;
 static bool mouseHeld = false, spaceHeld = false;
+static bool reloadKey = false, reloadMouse = false;   // R and right mouse button
 static int worldW = WIDTH, worldH = HEIGHT;
 static unsigned int playerTex = 0;
 static const float spriteW = 110.0f, spriteH = 110.0f;
@@ -46,7 +47,7 @@ void playerKeyDown(unsigned char k, int, int) {
     case 's': in.down = true; break;
     case 'a': in.left = true; break;
     case 'd': in.right = true; break;
-    case 'r': in.reload = true; break;
+    case 'r': reloadKey = true; break;
     case ' ': spaceHeld = true; break;
     }
 }
@@ -57,7 +58,7 @@ void playerKeyUp(unsigned char k, int, int) {
     case 's': in.down = false; break;
     case 'a': in.left = false; break;
     case 'd': in.right = false; break;
-    case 'r': in.reload = false; break;
+    case 'r': reloadKey = false; break;
     case ' ': spaceHeld = false; break;
     }
 }
@@ -74,12 +75,16 @@ void playerMouseButton(int button, int state, int x, int y, bool playing) {
         if (state == GLUT_UP) mouseHeld = false;   // releases always count
         else mouseHeld = playing;                  // presses only count in-game
     }
+    else if (button == GLUT_RIGHT_BUTTON) {        // mouse button 2: reload
+        reloadMouse = (state == GLUT_DOWN) && playing;
+    }
 }
 
 void updatePlayer() {
     const float dt = FRAME_DT;
 
     // Manual fire (mouse / space) aims at the cursor. Otherwise, auto-fire at enemies in RANGE.
+    in.reload = reloadKey || reloadMouse;
     in.targets.clear();
     bool manual = mouseHeld || spaceHeld;
     if (AUTO_FIRE && !manual)

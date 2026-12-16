@@ -21,6 +21,17 @@ static const bool SHOW_ENEMY_HITBOXES = false;   // enemy + projectile hitboxes
 
 unsigned int battleFieldTexture;
 
+// Drop images, same order as the Drop enum (Ammo, Coin, Health)
+static unsigned int dropTextures[3] = { 0, 0, 0 };
+// Where the item sits inside its 1024x1024 image (pixels from the top-left)
+struct DropSprite { float centerX, centerY, size; };
+static const DropSprite DROP_SPRITES[3] = {
+    { 526, 566, 601 },    // Ammo
+    { 521, 470, 768 },    // Coin
+    { 512, 512, 558 },    // Health
+};
+static const float DROP_DRAW_SIZE = 42.0f;   // on-screen size of a drop
+
 static const float MAP_W = 1968.0f;
 static const float MAP_H = 1280.0f;
 float camX = 0.0f;
@@ -53,6 +64,9 @@ void initWorld()
 {
     battleFieldTexture = loadTexture("Images/BattleField.png");
     initEnemyTextures();
+    dropTextures[(int)Drop::Ammo]   = loadTexture("Images/Ammo.png");
+    dropTextures[(int)Drop::Coin]   = loadTexture("Images/Coins.png");
+    dropTextures[(int)Drop::Health] = loadTexture("Images/Health.png");
     srand((unsigned)time(nullptr));
     resetWorld();
 }
@@ -89,7 +103,7 @@ void updateWorld()
 {
     Player& player = getPlayer();
 
-    // Enemy spawning: every 2 seconds, up to 100, just off screen
+    // Enemy spawning: every 2 seconds, up to 15, just off screen
     spawnTimer -= FRAME_DT;
     if (spawnTimer <= 0) {
         spawnTimer = 2.0f; // reste to 2.0f after finishig testing
@@ -162,14 +176,12 @@ void drawWorld()
     }
 
     for (const Pickup& k : pickups) {
-        if (k.type == Drop::Ammo)
-            glColor3f(1, 1, 0.3f);
-        else if (k.type == Drop::Coin)
-            glColor3f(1, 0.6f, 0);
-        else
-            glColor3f(0, 1, 1);
-
-        drawCircle(k.pos, k.radius);
+        const DropSprite& d = DROP_SPRITES[(int)k.type];
+        float scale = DROP_DRAW_SIZE / d.size;
+        drawTexture(dropTextures[(int)k.type],
+                    k.pos.x - d.centerX * scale,
+                    k.pos.y - (1024 - d.centerY) * scale,   // y is flipped
+                    1024 * scale, 1024 * scale);
     }
 
     drawPlayer();

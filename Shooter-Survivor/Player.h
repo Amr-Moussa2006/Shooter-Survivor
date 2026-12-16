@@ -28,7 +28,7 @@ struct Player {
 	int coins = 0;
 
 	float speed = 320;
-	float fireDelay = 0.3f;
+	float fireDelay = 0.35f;
 	float reloadTime = 1.2f;
 	int maxAmmo = 12;
 	int multishot = 1;
