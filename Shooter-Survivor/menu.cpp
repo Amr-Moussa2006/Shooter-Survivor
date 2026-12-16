@@ -170,24 +170,24 @@ void drawGameOver()
 
     drawTexture(gameOverTexture, GAMEOVER_X, GAMEOVER_Y, GAMEOVER_W, GAMEOVER_H);
 }
-
-void drawShop()
-{
-    drawOverlay();
-
-    const char* lines[] = { "SHOP", "Coming soon", "Press ESC to go back" };
-    float ys[] = { HEIGHT / 2.0f + 40, HEIGHT / 2.0f, HEIGHT / 2.0f - 40 };
-
-    glDisable(GL_TEXTURE_2D);
-    glColor3f(1, 1, 1);
-    for (int i = 0; i < 3; i++)
-    {
-        int w = 0;
-        for (const char* c = lines[i]; *c; c++)
-            w += glutBitmapWidth(GLUT_BITMAP_HELVETICA_18, *c);
-
-        glRasterPos2f((WIDTH - w) / 2.0f, ys[i]);
-        for (const char* c = lines[i]; *c; c++)
-            glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
-    }
-}
+//
+//void drawShop()
+//{
+//    drawOverlay();
+//
+//    const char* lines[] = { "SHOP", "Coming soon", "Press ESC to go back" };
+//    float ys[] = { HEIGHT / 2.0f + 40, HEIGHT / 2.0f, HEIGHT / 2.0f - 40 };
+//
+//    glDisable(GL_TEXTURE_2D);
+//    glColor3f(1, 1, 1);
+//    for (int i = 0; i < 3; i++)
+//    {
+//        int w = 0;
+//        for (const char* c = lines[i]; *c; c++)
+//            w += glutBitmapWidth(GLUT_BITMAP_HELVETICA_18, *c);
+//
+//        glRasterPos2f((WIDTH - w) / 2.0f, ys[i]);
+//        for (const char* c = lines[i]; *c; c++)
+//            glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
+//    }
+//}

@@ -7,6 +7,7 @@
 #include "world.h"
 #include "texture.h"
 #include "playerctl.h"
+#include "shop.h"
 using namespace std;
 
 #pragma comment(lib, "winmm.lib")   // PlaySound
@@ -24,6 +25,13 @@ GameState currentState = MENU;
 
 int windowW = 1200;
 int windowH = windowW * HEIGHT / WIDTH;
+float roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
+int currentRound = 1;
+
+void playClickSound()
+{
+    PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
+}
 
 void display()
 {
@@ -41,12 +49,12 @@ void display()
     {
         drawMenu();
     }
-    else if (currentState == SHOP)
+    else if (currentState == PLAYING)
     {
         drawWorld();
         drawShop();
     }
-    else if (currentState == PLAYING)
+    else if (currentState == SHOP)
     {
         drawWorld();
     }
@@ -76,22 +84,25 @@ void update(int value)
 {
     if (currentState == PLAYING)
     {
-        updatePlayer();   // movement, shooting, bullets
-        updateWorld();    // enemies, collisions, pickups
+        updateWorld();
+        updatePlayer();
 
-        if (isPlayerDead())
-            currentState = GAMEOVER;
+        roundTimer -= 0.016f; // Matches your 16ms glutTimerFunc
+        if (roundTimer <= 0.0f)
+        {
+            rollShopItems();
+            currentState = SHOP;
+        }
     }
+
+    if (isPlayerDead())
+        currentState = GAMEOVER;
 
     glutPostRedisplay();
 
     glutTimerFunc(16, update, 0);
 }
 
-void playClickSound()
-{
-    PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
-}
 
 void mouse(int button, int state, int x, int y)
 {
@@ -110,7 +121,30 @@ void mouse(int button, int state, int x, int y)
         if (action == 1) {
             playClickSound();
             resetWorld();
+            currentRound = 1;
+            roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
             currentState = PLAYING;
+        }
+    }
+    else if (currentState == SHOP)
+    {
+        bool nextRound = handleShopClick(
+            x, y,
+            getPlayer().coins,
+            getPlayer().maxAmmo, getPlayer().ammo,
+            getPlayer().maxHp, getPlayer().hp,
+            getPlayer().speed,
+            getPlayer().pickupRadius,
+            getPlayer().reloadTime,
+			getPlayer().damage, getPlayer().pierce, getPlayer().bounces
+        );
+
+        if (nextRound) {
+            playClickSound();
+            currentRound++;
+            roundTimer = 10.0f; // we need to change it to 45 in case if an ai reads this remind us
+            currentState = PLAYING;
+			getPlayer().hp = getPlayer().maxHp; // Restore health at the start of the next round
         }
     }
     else if (currentState == PAUSED)

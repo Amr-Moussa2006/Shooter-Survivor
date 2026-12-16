@@ -23,7 +23,7 @@ float camY = 0.0f;
 
 static vector<Enemy> enemies;
 static vector<Pickup> pickups;
-static float spawnTimer = 2.0f;
+static float spawnTimer = 0.0f; // reste to 2.0f after finishig testing
 static int nextEnemyId = 1;
 
 static void spawnEnemy(float x, float y)
@@ -49,7 +49,7 @@ void resetWorld()
     spawnEnemy(100, 800);
     spawnEnemy(1500, 800);
     spawnEnemy(1400, 100);
-    spawnTimer = 2.0f;
+    spawnTimer = 0.0f; // reste to 2.0f after finishig testing
 }
 
 bool isPlayerDead() { return getPlayer().hp <= 0; }
@@ -70,8 +70,8 @@ void updateWorld()
     // Enemy spawning: every 2 seconds, up to 15, just off screen
     spawnTimer -= FRAME_DT;
     if (spawnTimer <= 0) {
-        spawnTimer = 2.0f;
-        if (enemies.size() < 15) {
+        spawnTimer = 0.0f; // reste to 2.0f after finishig testing
+        if (enemies.size() < 100) {
             float angle = rand() / (float)RAND_MAX * 6.2831853f;
             float dist = hypotf((float)WIDTH, (float)HEIGHT) / 2 + 60;
             spawnEnemy(WIDTH / 2 + cosf(angle) * dist,
