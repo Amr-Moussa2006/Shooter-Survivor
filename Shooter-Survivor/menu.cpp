@@ -18,7 +18,6 @@ unsigned int gameOverTexture;
 
 ButtonImage startButtonImage;
 ButtonImage resumeButtonImage;
-ButtonImage shopButtonImage;
 ButtonImage exitButtonImage;
 
 const float LOGO_W = 720;
@@ -39,12 +38,7 @@ const float PAUSED_Y = HEIGHT - PAUSED_H - 50;
 const float RESUME_W = 458;
 const float RESUME_H = 257;
 const float RESUME_X = (WIDTH - RESUME_W) / 2;
-const float RESUME_Y = HEIGHT - RESUME_H - 350;
-
-const float SHOP_W = 458;
-const float SHOP_H = 257;
-const float SHOP_X = (WIDTH - SHOP_W) / 2;
-const float SHOP_Y = HEIGHT - SHOP_H - 450;
+const float RESUME_Y = HEIGHT - RESUME_H - 420;
 
 const float EXIT_W = 458;
 const float EXIT_H = 257;
@@ -97,13 +91,11 @@ void initMenu()
 
     pausedTexture = loadTexture("Images/Paused.png");
     resumeTexture = loadTexture("Images/ResumeButton.png");
-    shopTexture = loadTexture("Images/ShopButton.png");
     exitTexture = loadTexture("Images/ExitButton.png");
 
     startButtonImage = loadButtonImage("Images/StartButton.png");
 
     resumeButtonImage = loadButtonImage("Images/ResumeButton.png");
-    shopButtonImage = loadButtonImage("Images/ShopButton.png");
     exitButtonImage = loadButtonImage("Images/ExitButton.png");
 
     gameOverTexture = loadTexture("Images/GameOver.png");
