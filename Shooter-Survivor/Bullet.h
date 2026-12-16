@@ -21,4 +21,4 @@ void spawnBullet(vector<Bullet>& bullets, float x, float y, float angle, int dam
 void updateBullets(vector<Bullet>& bullets, float dt);
 
 void setBulletWorld(int w, int h);
-bool bulletHit(Bullet& b, int enemyId);
+bool bulletHit(Bullet& b, int enemyId);

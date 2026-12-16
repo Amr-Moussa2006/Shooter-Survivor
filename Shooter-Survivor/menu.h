@@ -1,5 +1,6 @@
 #ifndef MENU_H
 #define MENU_H
+using namespace std;
 
 void initMenu();
 
@@ -15,4 +16,6 @@ void drawPauseMenu();
 
 void drawGameOver();
 
-#endif
+void drawShop();
+
+#endif

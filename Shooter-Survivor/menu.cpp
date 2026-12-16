@@ -3,6 +3,7 @@
 #include "menu.h"
 #include "world.h"
 #include "texture.h"
+using namespace std;
 
 unsigned int menuBackgroundTexture;
 unsigned int logoTexture;
@@ -135,6 +136,7 @@ int handleMenuClick(int x, int y)
 
 void drawOverlay()
 {
+    glDisable(GL_TEXTURE_2D);   // otherwise the last bound texture tints the overlay
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glColor4f(0.0f, 0.0f, 0.0f, 0.6f);
@@ -167,4 +169,25 @@ void drawGameOver()
     drawOverlay();
 
     drawTexture(gameOverTexture, GAMEOVER_X, GAMEOVER_Y, GAMEOVER_W, GAMEOVER_H);
+}
+
+void drawShop()
+{
+    drawOverlay();
+
+    const char* lines[] = { "SHOP", "Coming soon", "Press ESC to go back" };
+    float ys[] = { HEIGHT / 2.0f + 40, HEIGHT / 2.0f, HEIGHT / 2.0f - 40 };
+
+    glDisable(GL_TEXTURE_2D);
+    glColor3f(1, 1, 1);
+    for (int i = 0; i < 3; i++)
+    {
+        int w = 0;
+        for (const char* c = lines[i]; *c; c++)
+            w += glutBitmapWidth(GLUT_BITMAP_HELVETICA_18, *c);
+
+        glRasterPos2f((WIDTH - w) / 2.0f, ys[i]);
+        for (const char* c = lines[i]; *c; c++)
+            glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
+    }
 }

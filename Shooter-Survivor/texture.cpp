@@ -6,6 +6,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
+using namespace std;
 
 unsigned int loadTexture(const char* path)
 {
@@ -94,6 +95,8 @@ ButtonImage loadButtonImage(const char* path)
     ButtonImage img{ nullptr, 0, 0 };
 
     int channels;
+
+    stbi_set_flip_vertically_on_load(true);   // same orientation as loadTexture (y-up)
 
     img.pixels = stbi_load(
         path,

@@ -8,6 +8,9 @@
 #include "texture.h"
 #include "playerctl.h"
 #include "shop.h"
+using namespace std;
+
+#pragma comment(lib, "winmm.lib")   // PlaySound
 
 enum GameState
 {
@@ -96,6 +99,9 @@ void display()
 
 void reshape(int w, int h)
 {
+    // mouse coordinates are converted with the real window size
+    windowW = w > 0 ? w : 1;
+    windowH = h > 0 ? h : 1;
     glViewport(0, 0, w, h);
 }
 
@@ -116,6 +122,7 @@ void update(int value)
 
         if (isPlayerDead())
             currentState = GAMEOVER;
+    }
 
     glutPostRedisplay();
 
@@ -126,8 +133,6 @@ void update(int value)
 void mouse(int button, int state, int x, int y)
 {
     playerMouseButton(button, state, x, y, currentState == PLAYING);
-    if (button == GLUT_LEFT_BUTTON)
-        worldMouseButton(state == GLUT_DOWN);   // lets the player hold to shoot
 
     if (button != GLUT_LEFT_BUTTON || state != GLUT_DOWN)
         return;
@@ -190,20 +195,20 @@ void mouse(int button, int state, int x, int y)
     glutPostRedisplay();
 }
 
+// mouse moved (with or without a button held)
 void mouseMove(int x, int y)
 {
-    worldMouseMove(x * WIDTH / windowW, HEIGHT - (y * HEIGHT / windowH));
+    playerMouseMove(x, y);
 }
 
 void keyboardUp(unsigned char key, int x, int y)
 {
-    worldKey(key, false);
+    playerKeyUp(key, x, y);
 }
 
 void keyboard(unsigned char key, int x, int y)
 {
     playerKeyDown(key, x, y);
-    worldKey(key, true);
 
     if (key == 27)
     {
@@ -214,6 +219,10 @@ void keyboard(unsigned char key, int x, int y)
         else if (currentState == PAUSED) {
             playClickSound();
             currentState = PLAYING;
+        }
+        else if (currentState == SHOP) {
+            playClickSound();
+            currentState = PAUSED;   // back out of the shop
         }
     }
     glutPostRedisplay();
@@ -240,13 +249,9 @@ int main(int argc, char** argv)
     glEnable(GL_TEXTURE_2D);
 
     initMenu();
+    initPlayer(WIDTH, HEIGHT);   // before initWorld: resetWorld() resets the player
     initShop();
     initWorld();
-    initPlayer(WIDTH, HEIGHT);
-
-    PlaySound(TEXT("Sounds/hover.wav"), NULL, SND_FILENAME | SND_ASYNC);
-
-    PlaySound(NULL, NULL, 0);
 
     glutDisplayFunc(display);
 
@@ -255,14 +260,9 @@ int main(int argc, char** argv)
     glutMouseFunc(mouse);
 
     glutKeyboardFunc(keyboard);
-    glutKeyboardUpFunc(playerKeyUp);
-    glutMotionFunc(playerMouseMove);
-    glutPassiveMotionFunc(playerMouseMove);
-
     glutKeyboardUpFunc(keyboardUp);
 
     glutPassiveMotionFunc(mouseMove);   // mouse moving, no button held
-
     glutMotionFunc(mouseMove);          // mouse moving, button held
 
     glutTimerFunc(16, update, 0);

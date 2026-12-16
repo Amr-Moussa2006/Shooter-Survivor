@@ -1,5 +1,4 @@
 #include "collision.h"
-#include "texture.h"   // for WIDTH and HEIGHT
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -18,47 +17,50 @@ bool sweptHit(Vec2 a, Vec2 b, float ra, Vec2 c, float rc) {
     return overlap({ a.x + abx*t, a.y + aby*t }, ra, c, rc);
 }
 
-static void spawnDrops(Vec2 at, vector<Pickup>& pickups) {
-    pickups.push_back({ at, Drop::XP });
-    if (rand() % 100 < 50) pickups.push_back({ { at.x + 40, at.y }, Drop::Coin });
-    if (rand() % 100 < 20) pickups.push_back({ { at.x - 40, at.y }, Drop::Health });
+// Drop chances come from the player (luck upgrades), spacing from the drop size
+static void spawnDrops(Vec2 at, vector<Pickup>& pickups, const Player& p) {
+    const float spread = Player::DROP_RADIUS * 2.5f;
+    if (rand() % 100 < p.ammoDropChance)   pickups.push_back({ at, Drop::Ammo });
+    if (rand() % 100 < p.coinDropChance)   pickups.push_back({ { at.x + spread, at.y }, Drop::Coin });
+    if (rand() % 100 < p.healthDropChance) pickups.push_back({ { at.x - spread, at.y }, Drop::Health });
 }
 
 void updateCollisions(Player& p, vector<Enemy>& enemies, vector<Bullet>& bullets,
                       vector<Pickup>& pickups, float dt) {
-    p.invuln -= dt;
+    // enemies touching the player
+    p.tickInvuln(dt);
     for (const Enemy& e : enemies)
-        if (p.invuln <= 0 && overlap(p.pos, p.radius, e.pos, e.radius)) {
-            p.hp -= 10;
-            p.invuln = 1.0f;
-        }
+        if (p.touches(e.pos.x, e.pos.y, e.radius))
+            p.takeHit();        // Player decides if it lands (invuln) and how much it hurts
 
+    // bullets vs enemies (swept, so fast bullets can't tunnel through)
     for (Bullet& b : bullets) {
-        Vec2 next = { b.pos.x + b.vel.x*dt, b.pos.y + b.vel.y*dt };
-        for (Enemy& e : enemies)
-            if (e.hp > 0 && sweptHit(b.pos, next, b.radius, e.pos, e.radius)) {
-                e.hp--;
-                b.dead = true;
-                if (e.hp == 0) spawnDrops(e.pos, pickups);
-                break;
-            }
-        b.pos = next;
-        if (b.pos.x < -100 || b.pos.x > WIDTH + 100 ||
-            b.pos.y < -100 || b.pos.y > HEIGHT + 100) b.dead = true;
+        if (!b.alive) continue;
+        Vec2 from = { b.x - b.sx * dt, b.y - b.sy * dt };
+        Vec2 to   = { b.x, b.y };
+        for (Enemy& e : enemies) {
+            if (e.hp <= 0) continue;
+            if (!sweptHit(from, to, b.radius, e.pos, e.radius)) continue;
+            if (!bulletHit(b, e.id)) continue;            // same enemy as last hit
+            e.hp -= b.damage;
+            if (e.hp <= 0) spawnDrops(e.pos, pickups, p);
+            if (!b.alive) break;                          // non-piercing bullet is used up
+        }
     }
 
+    // pickups
     for (Pickup& k : pickups)
-        if (overlap(p.pos, p.pickupRadius, k.pos, k.radius)) {
+        if (p.canPickUp(k.pos.x, k.pos.y, k.radius)) {
             k.taken = true;
-            if (k.type == Drop::XP)     p.xp += 10;
-            if (k.type == Drop::Coin)   p.coins += 1;
-            if (k.type == Drop::Health) p.hp = min(p.hp + 10, 100);
+            if (k.type == Drop::Ammo)   p.ammoPickup();
+            if (k.type == Drop::Coin)   p.coinPickup();
+            if (k.type == Drop::Health) p.healPickup();
         }
 
     auto prune = [](auto& v, auto pred) {
         v.erase(remove_if(v.begin(), v.end(), pred), v.end());
     };
     prune(enemies, [](const Enemy& e)  { return e.hp <= 0; });
-    prune(bullets, [](const Bullet& b) { return b.dead; });
+    prune(bullets, [](const Bullet& b) { return !b.alive; });
     prune(pickups, [](const Pickup& k) { return k.taken; });
 }

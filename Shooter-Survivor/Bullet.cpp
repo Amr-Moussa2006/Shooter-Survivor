@@ -45,4 +45,4 @@ bool bulletHit(Bullet& b, int enemyId) {
     if (b.pierceLeft > 0) b.pierceLeft--;       // passes through
     else b.alive = false;                       // normal bullet disappears
     return true;
-}
+}
