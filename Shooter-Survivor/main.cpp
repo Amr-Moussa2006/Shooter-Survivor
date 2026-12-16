@@ -52,7 +52,7 @@ void display()
     else if (currentState == PLAYING)
     {
         drawWorld();
-        drawShop();
+    
     }
     else if (currentState == SHOP)
     {
